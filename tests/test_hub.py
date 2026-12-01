@@ -10,10 +10,13 @@ import ha_stubs
 import pytest
 
 from custom_components.torque_pro.const import (
+    CONF_DRIVING_TIMEOUT,
     CONF_EMAIL,
+    DEFAULT_DRIVING_TIMEOUT,
     DOMAIN,
     SIGNAL_NEW_SENSORS,
     SIGNAL_NEW_VEHICLE,
+    SIGNAL_TRIP_ENDED,
     SIGNAL_UPDATE,
     TRIP_NOTICE,
     TRIP_RESUMED,
@@ -492,6 +495,107 @@ def test_open_trip_is_not_persisted(hub):
     handle(hub, profile={"Name": TRUCK})
     handle(hub, values={"5": 80.0})
     assert restart(hub).vehicles[TRUCK_VID].trip is None
+
+
+# --- the hub ends trips itself, whether or not the Trip entity listens ---------
+
+
+def trip_ends(vehicle_id=TRUCK_VID):
+    """Summaries the hub sent for one vehicle's ended trips."""
+    return [summary for (summary,) in ha_stubs.sent(SIGNAL_TRIP_ENDED.format(vehicle_id))]
+
+
+def test_trip_ends_after_the_timeout_even_with_nothing_listening(hub):
+    # Nothing is connected to the hub's signals here, as with a disabled Trip event entity.
+    handle(hub, profile={"Name": TRUCK, "Odometer": "1000"})
+    vehicle = hub.vehicles[TRUCK_VID]
+    handle(hub, values={"5": 80.0, "ff1204": 10.0})
+    handle(hub, values={"5": 81.0, "ff1204": 14.5})
+    [timer] = ha_stubs.timers.pending()
+    assert timer.delay == DEFAULT_DRIVING_TIMEOUT + 1
+
+    ha_stubs.timers.fire()  # no OBD change since: the trip is over
+    assert vehicle.trip is None
+    [summary] = trip_ends()
+    assert summary["distance_km"] == 4.5
+    assert (summary["start_odometer_km"], summary["end_odometer_km"]) == (1000.0, 1004.5)
+    assert summary["ended"] == vehicle.last_obd_change.isoformat()
+    assert ha_stubs.timers.pending() == []
+
+    # The next OBD change starts the next trip, with its own check.
+    handle(hub, values={"5": 82.0, "ff1204": 14.5})
+    assert vehicle.trip is not None
+    assert len(ha_stubs.timers.pending()) == 1
+
+
+def test_no_check_without_an_open_trip(hub):
+    handle(hub, profile={"Name": TRUCK})
+    handle(hub, values={"ff1001": 30.0})  # GPS only: no trip starts
+    assert ha_stubs.timers.pending() == []
+
+
+def test_every_upload_during_a_trip_restarts_the_check_with_the_set_timeout(hub):
+    hub.entry.options[CONF_DRIVING_TIMEOUT] = 120
+    handle(hub, profile={"Name": TRUCK})
+    handle(hub, values={"5": 80.0})
+    [first] = ha_stubs.timers.pending()
+    handle(hub, values={"ff1001": 30.0})  # no OBD change, but the trip is still open
+    [second] = ha_stubs.timers.pending()
+    assert first.cancelled
+    assert second.delay == 121
+
+
+def test_filtered_upload_leaves_the_check_alone(hub):
+    hub.entry.options[CONF_EMAIL] = "fleet@example.com"
+    handle(hub, profile={"Name": TRUCK}, email="fleet@example.com")
+    handle(hub, values={"5": 80.0}, email="fleet@example.com")
+    [timer] = ha_stubs.timers.pending()
+    assert not handle(hub, values={"5": 81.0}, email="other@example.com")
+    assert ha_stubs.timers.pending() == [timer]
+
+
+def test_check_waits_again_while_the_last_obd_change_is_recent(hub):
+    hub.entry.options[CONF_DRIVING_TIMEOUT] = 3600  # the fake clock moves a minute per reading
+    handle(hub, profile={"Name": TRUCK})
+    handle(hub, values={"5": 80.0})
+    ha_stubs.timers.fire()
+    assert hub.vehicles[TRUCK_VID].trip is not None
+    assert len(ha_stubs.timers.pending()) == 1
+    assert trip_ends() == []
+
+
+def test_each_vehicle_has_its_own_check(hub):
+    handle(hub, session="s1", profile={"Name": TRUCK})
+    handle(hub, session="s2", profile={"Name": VAN})
+    handle(hub, session="s1", values={"5": 80.0})
+    handle(hub, session="s2", values={"5": 70.0})
+    assert len(ha_stubs.timers.pending()) == 2
+    ha_stubs.timers.fire()
+    assert len(trip_ends(TRUCK_VID)) == len(trip_ends(VAN_VID)) == 1
+
+
+def test_cancelling_the_checks_on_unload_ends_no_trip(hub):
+    handle(hub, session="s1", profile={"Name": TRUCK})
+    handle(hub, session="s2", profile={"Name": VAN})
+    handle(hub, session="s1", values={"5": 80.0})
+    handle(hub, session="s2", values={"5": 70.0})
+    timers = ha_stubs.timers.pending()
+
+    hub.async_cancel_trip_timers()
+    assert all(timer.cancelled for timer in timers)
+    ha_stubs.timers.fire()
+    assert trip_ends(TRUCK_VID) == trip_ends(VAN_VID) == []
+    # The open trips are runtime state: a reloaded hub starts without them, as before.
+    assert restart(hub).vehicles[TRUCK_VID].trip is None
+
+
+def test_deleting_a_vehicle_cancels_its_check(hub):
+    handle(hub, profile={"Name": TRUCK})
+    handle(hub, values={"5": 80.0})
+    [timer] = ha_stubs.timers.pending()
+    hub.async_remove_device({(DOMAIN, TRUCK_VID)})
+    assert timer.cancelled
+    assert hub._trip_timers == {}
 
 
 # --- removing a vehicle device and the config entry ---------------------------

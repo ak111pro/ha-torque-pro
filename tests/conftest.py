@@ -46,9 +46,10 @@ def pids():
 
 @pytest.fixture
 def hub():
-    """Fresh hub on fresh in-memory storage, dispatcher and clock."""
+    """Fresh hub on fresh in-memory storage, dispatcher, clock and timers."""
     ha_stubs.clear_storage()
     ha_stubs.reset_dispatcher()
     ha_stubs.reset_clock()
+    ha_stubs.timers.reset()
     hub_module = importlib.import_module("custom_components.torque_pro.hub")
     return hub_module.TorqueHub(ha_stubs.FakeHomeAssistant(), ha_stubs.FakeConfigEntry())

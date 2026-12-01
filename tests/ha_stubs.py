@@ -34,6 +34,46 @@ class FakeClock:
 clock = FakeClock()
 
 
+class FakeTimer:
+    """One ``async_call_later`` call: its delay, its action and whether it was cancelled."""
+
+    def __init__(self, delay: float, action: object) -> None:
+        self.delay = delay
+        self.action = action
+        self.cancelled = False
+
+    def cancel(self) -> None:
+        self.cancelled = True
+
+
+class FakeTimers:
+    """Stand-in for ``async_call_later``: records each call; tests fire the timers by hand."""
+
+    def __init__(self) -> None:
+        self.scheduled: list[FakeTimer] = []
+
+    def __call__(self, hass: object, delay: float, action: object) -> object:
+        timer = FakeTimer(delay, action)
+        self.scheduled.append(timer)
+        return timer.cancel
+
+    def pending(self) -> list[FakeTimer]:
+        return [timer for timer in self.scheduled if not timer.cancelled]
+
+    def fire(self) -> None:
+        """Run every pending timer once, as if its delay had passed. New ones stay pending."""
+        due = self.pending()
+        self.scheduled = []
+        for timer in due:
+            timer.action(clock.last)
+
+    def reset(self) -> None:
+        self.scheduled = []
+
+
+timers = FakeTimers()
+
+
 class FakeHomeAssistant:
     def __init__(self) -> None:
         self.data: dict[str, object] = {}
@@ -138,6 +178,10 @@ def _install() -> None:
     dispatcher.async_dispatcher_send = dispatcher_send
     helpers.dispatcher = dispatcher
 
+    event = types.ModuleType("homeassistant.helpers.event")
+    event.async_call_later = timers
+    helpers.event = event
+
     storage = types.ModuleType("homeassistant.helpers.storage")
     storage.Store = FakeStore
     helpers.storage = storage
@@ -158,6 +202,7 @@ def _install() -> None:
         ("homeassistant.config_entries", config_entries),
         ("homeassistant.helpers", helpers),
         ("homeassistant.helpers.dispatcher", dispatcher),
+        ("homeassistant.helpers.event", event),
         ("homeassistant.helpers.storage", storage),
         ("homeassistant.util", util),
         ("homeassistant.util.dt", util_dt),

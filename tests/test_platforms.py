@@ -53,3 +53,18 @@ def test_trip_event_types_are_set_per_entity_not_shared_on_the_class():
         if isinstance(target, ast.Name)
     }
     assert "_attr_event_types" not in class_attributes
+
+
+def test_trip_event_relays_the_hubs_trip_end_and_has_no_timer_of_its_own():
+    source = (PACKAGE_DIR / "event.py").read_text(encoding="utf-8")
+    assert "SIGNAL_TRIP_ENDED" in source
+    assert "async_call_later" not in source
+
+
+def test_unloading_the_entry_cancels_the_hubs_trip_checks():
+    setup_entry = next(
+        node
+        for node in _module("__init__.py").body
+        if isinstance(node, ast.AsyncFunctionDef) and node.name == "async_setup_entry"
+    )
+    assert "entry.async_on_unload(hub.async_cancel_trip_timers)" in ast.unparse(setup_entry)
