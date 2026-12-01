@@ -13,7 +13,6 @@ from homeassistant.helpers.entity import Entity
 from .const import DOMAIN, SIGNAL_NEW_VEHICLE, SIGNAL_UPDATE
 from .hub import TorqueHub, Vehicle
 
-
 # Fuel type numbers of the app's vehicle profile. Only "0" is confirmed (a petrol car sends it);
 # other numbers are left out rather than guessed.
 FUEL_TYPES = {"0": "petrol"}

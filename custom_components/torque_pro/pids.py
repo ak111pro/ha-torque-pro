@@ -59,9 +59,20 @@ KNOWN_PIDS: dict[str, PidInfo] = {
     "ff125c": PidInfo("Fuel cost (trip)", "cost", "monetary", True, 2),
     "ff125d": PidInfo("Fuel flow rate/hour", "L/h", None, True, 2, icon="mdi:fuel"),
     "ff1263": PidInfo("Average trip speed(whilst moving only)", "km/h", "speed", True, 0),
-    "ff1269": PidInfo("Volumetric Efficiency (Calculated)", "%", None, True, 0, icon="mdi:engine-outline"),
-    "ff126a": PidInfo("Distance to empty (Estimated)", "km", "distance", True, 0, icon="mdi:map-marker-distance"),
-    "ff126b": PidInfo("Fuel Remaining (Calculated from vehicle profile)", "%", None, True, 0, icon="mdi:gas-station"),
+    "ff1269": PidInfo(
+        "Volumetric Efficiency (Calculated)", "%", None, True, 0, icon="mdi:engine-outline"
+    ),
+    "ff126a": PidInfo(
+        "Distance to empty (Estimated)", "km", "distance", True, 0, icon="mdi:map-marker-distance"
+    ),
+    "ff126b": PidInfo(
+        "Fuel Remaining (Calculated from vehicle profile)",
+        "%",
+        None,
+        True,
+        0,
+        icon="mdi:gas-station",
+    ),
     "ff126e": PidInfo("Cost per mile/km (Trip)", None, None, True, 3, icon="mdi:cash"),
     "ff1271": PidInfo("Fuel used (trip)", "L", "volume", True, 2, total=True),
     "ff1273": PidInfo("Engine kW (At the wheels)", "kW", "power", True, 1),
@@ -69,8 +80,12 @@ KNOWN_PIDS: dict[str, PidInfo] = {
     "ff1297": PidInfo("Percentage of Highway driving", "%", None, True, 0, icon="mdi:highway"),
     "ff1298": PidInfo("Percentage of Idle driving", "%", None, True, 0, icon="mdi:timer-sand"),
     "ff129a": PidInfo("Android device Battery Level", "%", "battery", True, 0),
-    "ff5202": PidInfo("Kilometers Per Litre(Long Term Average)", "km/L", None, True, 2, icon="mdi:fuel"),
-    "ff5203": PidInfo("Litres Per 100 Kilometer(Long Term Average)", "L/100km", None, True, 2, icon="mdi:fuel"),
+    "ff5202": PidInfo(
+        "Kilometers Per Litre(Long Term Average)", "km/L", None, True, 2, icon="mdi:fuel"
+    ),
+    "ff5203": PidInfo(
+        "Litres Per 100 Kilometer(Long Term Average)", "L/100km", None, True, 2, icon="mdi:fuel"
+    ),
 }
 
 # Torque unit strings -> Home Assistant unit strings (and the device class they allow).

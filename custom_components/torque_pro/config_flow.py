@@ -54,9 +54,7 @@ class TorqueProConfigFlow(ConfigFlow, domain=DOMAIN):
             "legacy_url": f"{base}{LEGACY_API_PATH}" if legacy else "—",
         }
 
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
         if user_input is not None:
@@ -77,9 +75,7 @@ class TorqueProConfigFlow(ConfigFlow, domain=DOMAIN):
 class TorqueProOptionsFlow(OptionsFlowWithReload):
     """E-mail filter and driving timeout."""
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             # Always store the e-mail key so clearing the field really removes the filter.
             return self.async_create_entry(
@@ -90,12 +86,22 @@ class TorqueProOptionsFlow(OptionsFlowWithReload):
         )
         schema = vol.Schema(
             {
-                vol.Optional(CONF_EMAIL, description={"suggested_value": current_email}): EMAIL_SELECTOR,
+                vol.Optional(
+                    CONF_EMAIL, description={"suggested_value": current_email}
+                ): EMAIL_SELECTOR,
                 vol.Required(
                     CONF_DRIVING_TIMEOUT,
-                    default=self.config_entry.options.get(CONF_DRIVING_TIMEOUT, DEFAULT_DRIVING_TIMEOUT),
+                    default=self.config_entry.options.get(
+                        CONF_DRIVING_TIMEOUT, DEFAULT_DRIVING_TIMEOUT
+                    ),
                 ): NumberSelector(
-                    NumberSelectorConfig(min=15, max=3600, step=5, unit_of_measurement="s", mode=NumberSelectorMode.BOX)
+                    NumberSelectorConfig(
+                        min=15,
+                        max=3600,
+                        step=5,
+                        unit_of_measurement="s",
+                        mode=NumberSelectorMode.BOX,
+                    )
                 ),
             }
         )

@@ -127,8 +127,18 @@ def test_gps_coordinates_not_in_statistics(pids):
 
 def test_device_classes_are_known_ha_values(pids):
     allowed = {
-        "temperature", "pressure", "atmospheric_pressure", "speed", "voltage",
-        "distance", "duration", "volume", "power", "battery", "monetary", None,
+        "temperature",
+        "pressure",
+        "atmospheric_pressure",
+        "speed",
+        "voltage",
+        "distance",
+        "duration",
+        "volume",
+        "power",
+        "battery",
+        "monetary",
+        None,
     }
     for info in pids.KNOWN_PIDS.values():
         assert info.device_class in allowed

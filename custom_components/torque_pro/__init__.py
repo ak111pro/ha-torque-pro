@@ -32,6 +32,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type TorqueConfigEntry = ConfigEntry[TorqueHub]
 
+
 def _legacy_platform_configured(config: ConfigType) -> bool:
     """True if the core `torque` platform is set up in YAML (it owns /api/torque)."""
     for key, value in config.items():
@@ -75,7 +76,6 @@ class TorqueUploadView(HomeAssistantView):
     async def post(self, request: web.Request) -> web.Response:
         form = await request.post()
         return await self._handle(request, [*request.query.items(), *form.items()])
-
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
