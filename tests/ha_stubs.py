@@ -1,15 +1,15 @@
 """Minimal stand-ins for the Home Assistant names ``hub.py`` imports.
 
-Registered in ``sys.modules`` only when Home Assistant is not installed, so the same
-tests run here and in an environment with real Home Assistant. Just enough for the hub
-to work: a config entry, a hass object, a callback decorator, a dispatcher that records
-the signals it receives, a storage helper that keeps the data in memory, and a clock.
+Always registered in ``sys.modules``, also where Home Assistant is installed, so this set
+runs the same everywhere. Tests against a real Home Assistant live in ``tests_ha`` and run
+in their own pytest process. Just enough for the hub to work: a config entry, a hass
+object, a callback decorator, a dispatcher that records the signals it receives, a storage
+helper that keeps the data in memory, and a clock.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-import importlib.util
 import sys
 import types
 from typing import ClassVar
@@ -125,6 +125,11 @@ def sent(signal: str) -> list[tuple]:
 
 
 def _install() -> None:
+    if "homeassistant" in sys.modules:
+        raise RuntimeError(
+            "Home Assistant is already imported, so the stubs cannot stand in for it. "
+            "Run the stub set on its own (`pytest`) and the real one with `pytest tests_ha`."
+        )
     ha = types.ModuleType("homeassistant")
     core = types.ModuleType("homeassistant.core")
     core.HomeAssistant = FakeHomeAssistant
@@ -162,8 +167,7 @@ def _install() -> None:
         ("homeassistant.util", util),
         ("homeassistant.util.dt", util_dt),
     ):
-        sys.modules.setdefault(name, module)
+        sys.modules[name] = module
 
 
-if importlib.util.find_spec("homeassistant") is None:
-    _install()
+_install()

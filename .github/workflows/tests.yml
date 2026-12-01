@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
+  # HA-free stub set (tests/), on the oldest Python the integration supports (HA 2025.8).
   pytest:
     name: pytest
     runs-on: ubuntu-latest
@@ -19,6 +20,24 @@ jobs:
       - name: Run tests
         run: pytest -q
 
+  # Config flow, setup, upload endpoint and platforms against a real Home Assistant (tests_ha/).
+  pytest-ha:
+    name: pytest (Home Assistant)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements_test_ha.txt
+      - name: Install test dependencies
+        run: pip install -r requirements_test_ha.txt
+      - name: Run tests against Home Assistant
+        run: pytest -q tests_ha
+      - name: Stub set in the same environment
+        run: pytest -q
+
   ruff:
     name: ruff
     runs-on: ubuntu-latest
@@ -28,5 +47,5 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install ruff==0.16.10
-      - run: ruff check custom_components tests
-      - run: ruff format --check custom_components tests
+      - run: ruff check custom_components tests tests_ha
+      - run: ruff format --check custom_components tests tests_ha
