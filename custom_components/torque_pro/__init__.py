@@ -100,6 +100,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TorqueConfigEntry) -> bo
     hub = TorqueHub(hass, entry)
     await hub.async_load()
     entry.runtime_data = hub
+    entry.async_on_unload(hub.async_cancel_trip_timers)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

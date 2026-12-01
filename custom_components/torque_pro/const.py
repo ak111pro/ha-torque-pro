@@ -21,6 +21,7 @@ SAVE_DELAY = 30
 SIGNAL_NEW_VEHICLE = f"{DOMAIN}_new_vehicle"
 SIGNAL_NEW_SENSORS = f"{DOMAIN}_new_sensors_{{}}"  # vehicle id
 SIGNAL_UPDATE = f"{DOMAIN}_update_{{}}"  # vehicle id
+SIGNAL_TRIP_ENDED = f"{DOMAIN}_trip_ended_{{}}"  # vehicle id; payload: the trip summary
 
 EVENT_TRIP = "trip"
 TRIP_STARTED = "trip_started"

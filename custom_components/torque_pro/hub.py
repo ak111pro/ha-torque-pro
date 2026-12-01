@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 import re
 from typing import Any
@@ -11,15 +12,19 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_DRIVING_TIMEOUT,
     CONF_EMAIL,
+    DEFAULT_DRIVING_TIMEOUT,
     DOMAIN,
     SAVE_DELAY,
     SIGNAL_NEW_SENSORS,
     SIGNAL_NEW_VEHICLE,
+    SIGNAL_TRIP_ENDED,
     SIGNAL_UPDATE,
     STORAGE_VERSION,
     TRIP_NOTICE,
@@ -121,7 +126,7 @@ async def async_remove_store(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 class TorqueHub:
-    """Routes uploads to vehicles and tells the platforms what changed."""
+    """Routes uploads to vehicles, ends their trips and tells the platforms what changed."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
@@ -132,12 +137,20 @@ class TorqueHub:
         # Metadata that arrived before the profile request of its session (order varies).
         self._pending_meta: dict[str, dict[str, dict[str, str]]] = {}
         self._store = _entry_store(hass, entry)
+        # vehicle id -> cancels the pending trip-end check of that vehicle's open trip
+        self._trip_timers: dict[str, Callable[[], None]] = {}
 
     @property
     def email_filter(self) -> str | None:
         if CONF_EMAIL in self.entry.options:
             return self.entry.options[CONF_EMAIL].strip() or None
         return (self.entry.data.get(CONF_EMAIL) or "").strip() or None
+
+    @property
+    def driving_timeout(self) -> timedelta:
+        """How long without a changed OBD value before the car counts as no longer active."""
+        seconds = self.entry.options.get(CONF_DRIVING_TIMEOUT, DEFAULT_DRIVING_TIMEOUT)
+        return timedelta(seconds=seconds)
 
     async def async_load(self) -> None:
         stored = await self._store.async_load() or {}
@@ -186,6 +199,7 @@ class TorqueHub:
     @callback
     def async_remove_vehicle(self, vehicle_id: str) -> None:
         """Forget a vehicle and its sessions. Its next profile upload adds it again."""
+        self._cancel_trip_timer(vehicle_id)
         self.vehicles.pop(vehicle_id, None)
         self._sessions = {s: v for s, v in self._sessions.items() if v != vehicle_id}
         self._last_vehicle_of_phone = {
@@ -309,8 +323,54 @@ class TorqueHub:
                 vehicle.last_notice = (TRIP_RESUMED, message)
             else:
                 vehicle.last_notice = (TRIP_NOTICE, message)
+        if vehicle.trip is not None:
+            self._schedule_trip_end_check(vehicle)
         async_dispatcher_send(self.hass, SIGNAL_UPDATE.format(vehicle.vehicle_id))
         return True
+
+    # ------------------------------------------------------------------ trip end
+
+    @callback
+    def _schedule_trip_end_check(self, vehicle: Vehicle) -> None:
+        """(Re)start the check that ends the trip, one timeout after this upload.
+
+        Every routed upload of a vehicle with an open trip restarts it, so the check runs once
+        uploads pause for longer than the timeout.
+        """
+        self._cancel_trip_timer(vehicle.vehicle_id)
+
+        @callback
+        def _check(_now: datetime) -> None:
+            self._trip_timers.pop(vehicle.vehicle_id, None)
+            self._check_trip_end(vehicle)
+
+        self._trip_timers[vehicle.vehicle_id] = async_call_later(
+            self.hass, self.driving_timeout.total_seconds() + 1, _check
+        )
+
+    @callback
+    def _check_trip_end(self, vehicle: Vehicle) -> None:
+        """End the trip once no OBD value changed for the timeout; tell the Trip entity."""
+        if self.vehicles.get(vehicle.vehicle_id) is not vehicle:
+            return  # the vehicle was deleted meanwhile
+        last = vehicle.last_obd_change
+        if last is not None and dt_util.utcnow() - last < self.driving_timeout:
+            self._schedule_trip_end_check(vehicle)  # still active
+            return
+        summary = self.async_end_trip(vehicle)
+        if summary is not None:
+            async_dispatcher_send(self.hass, SIGNAL_TRIP_ENDED.format(vehicle.vehicle_id), summary)
+
+    @callback
+    def _cancel_trip_timer(self, vehicle_id: str) -> None:
+        if (cancel := self._trip_timers.pop(vehicle_id, None)) is not None:
+            cancel()
+
+    @callback
+    def async_cancel_trip_timers(self) -> None:
+        """Stop all trip-end checks (entry unload). Open trips are runtime only, as before."""
+        for vehicle_id in list(self._trip_timers):
+            self._cancel_trip_timer(vehicle_id)
 
     @callback
     def async_end_trip(self, vehicle: Vehicle) -> dict[str, Any] | None:

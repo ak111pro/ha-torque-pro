@@ -156,7 +156,8 @@ The app keeps its trip counters running across a short stop ("Trip resumed"), so
 uses the difference between the first and last value of *this* trip; a counter that drops
 (the app started a new trip of its own) is counted from the drop. A value the app did not send
 is `null`. The trip is kept in memory only: after a Home Assistant restart during a drive, the
-next summary covers the part after the restart.
+next summary covers the part after the restart. Trips end even while the Trip entity is
+disabled, so the next drive always starts a trip of its own.
 
 The entity's state is the time of the last event, so trigger on the state and check the event
 type in a condition (a trigger on the `event_type` attribute misses a second `trip_started` in a

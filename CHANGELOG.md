@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.2 – 2026-12-01
+
+### Fixed
+
+- Trips now end even while the *Trip* event entity is disabled. The end of a trip used to be
+  detected inside that entity, so with the entity disabled a trip never closed and the following
+  drives were added to it. The integration now ends trips itself, with the same *Driving*
+  timeout as before; the *Trip* entity only reports the end. With the entity enabled nothing
+  changes: `trip_ended` fires at the same moment with the same summary.
+
 ## 0.4.1 – 2026-12-01
 
 ### Fixed
