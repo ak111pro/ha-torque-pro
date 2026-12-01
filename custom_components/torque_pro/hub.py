@@ -191,7 +191,9 @@ class TorqueHub:
             if vehicle is None:
                 vehicle = Vehicle(vehicle_id=vehicle_id, name=upload.profile_name, phone_id=phone)
                 self.vehicles[vehicle_id] = vehicle
-                async_dispatcher_send(self.hass, SIGNAL_NEW_VEHICLE, self.entry.entry_id, vehicle_id)
+                async_dispatcher_send(
+                    self.hass, SIGNAL_NEW_VEHICLE, self.entry.entry_id, vehicle_id
+                )
             vehicle.profile = dict(upload.profile)
             if upload.session:
                 self._sessions[upload.session] = vehicle_id
@@ -202,14 +204,18 @@ class TorqueHub:
             return vehicle
         # Value and metadata requests carry no profile name: use the session, else the
         # vehicle this phone used last (e.g. Home Assistant restarted during a trip).
-        vehicle_id = self._sessions.get(upload.session or "") or self._last_vehicle_of_phone.get(phone)
+        vehicle_id = self._sessions.get(upload.session or "") or self._last_vehicle_of_phone.get(
+            phone
+        )
         return self.vehicles.get(vehicle_id) if vehicle_id else None
 
     @callback
     def _merge_meta(self, vehicle: Vehicle, meta: dict[str, dict[str, str]]) -> None:
         for pid, values in meta.items():
             current = vehicle.sensors.setdefault(pid, {})
-            current.update({key: value for key, value in values.items() if value or key not in current})
+            current.update(
+                {key: value for key, value in values.items() if value or key not in current}
+            )
         self._schedule_save()
 
     @callback
@@ -246,7 +252,9 @@ class TorqueHub:
         ):
             vehicle.last_obd_change = dt_util.utcnow()
             if vehicle.trip is None:
-                vehicle.trip = Trip(started=vehicle.last_obd_change, start_odometer=vehicle.odometer)
+                vehicle.trip = Trip(
+                    started=vehicle.last_obd_change, start_odometer=vehicle.odometer
+                )
         if vehicle.trip is not None:
             vehicle.trip.add(upload.values)
         vehicle.values.update(upload.values)
@@ -311,4 +319,3 @@ class TorqueHub:
             ),
         }
         return summary
-

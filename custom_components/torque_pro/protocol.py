@@ -81,7 +81,7 @@ def parse_upload(items: Iterable[tuple[str, str]]) -> Upload:
         elif key == "noticeClass":
             upload.notice_class = value or None
         elif key.startswith("profile") and len(key) > len("profile"):
-            upload.profile[key[len("profile"):]] = value
+            upload.profile[key[len("profile") :]] = value
         elif match := _VALUE_KEY.fullmatch(key):
             pid = normalise_pid(match.group(1))
             number = _number(value)
@@ -90,7 +90,7 @@ def parse_upload(items: Iterable[tuple[str, str]]) -> Upload:
         else:
             for prefix, name in _META_KEYS.items():
                 if key.startswith(prefix):
-                    pid = normalise_pid(key[len(prefix):])
+                    pid = normalise_pid(key[len(prefix) :])
                     if pid is not None:
                         upload.meta.setdefault(pid, {})[name] = value.strip()
                     break

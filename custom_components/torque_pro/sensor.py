@@ -13,9 +13,9 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import EntityCategory, UnitOfLength, UnitOfVolume
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.util import dt as dt_util
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from . import TorqueConfigEntry
 from .const import SIGNAL_NEW_SENSORS
@@ -69,7 +69,9 @@ class TorquePidSensor(TorqueEntity, RestoreSensor):
         info = describe(pid, meta.get("full_name"), meta.get("user_unit"))
         self._attr_name = info.name
         self._attr_native_unit_of_measurement = info.unit
-        self._attr_device_class = SensorDeviceClass(info.device_class) if info.device_class else None
+        self._attr_device_class = (
+            SensorDeviceClass(info.device_class) if info.device_class else None
+        )
         # Money (e.g. "Fuel cost (trip)"): Torque only says "cost", so use Home Assistant's
         # currency. Monetary sensors only allow state class total; the value restarts at every
         # trip, so last_reset moves to the moment it drops.
@@ -94,7 +96,9 @@ class TorquePidSensor(TorqueEntity, RestoreSensor):
         if self._monetary:
             last_state = await self.async_get_last_state()
             restored = last_state.attributes.get("last_reset") if last_state else None
-            self._attr_last_reset = dt_util.parse_datetime(restored) if isinstance(restored, str) else None
+            self._attr_last_reset = (
+                dt_util.parse_datetime(restored) if isinstance(restored, str) else None
+            )
         if self.pid in self.vehicle.values:
             self._value = self.vehicle.values[self.pid]
         elif (last := await self.async_get_last_sensor_data()) is not None:
@@ -112,7 +116,8 @@ class TorquePidSensor(TorqueEntity, RestoreSensor):
             value = self.vehicle.values[self.pid]
             if value != self._value:
                 if self._monetary and (
-                    self._attr_last_reset is None or (self._value is not None and value < self._value)
+                    self._attr_last_reset is None
+                    or (self._value is not None and value < self._value)
                 ):
                     self._attr_last_reset = dt_util.utcnow()  # a new trip started
                 self._value = value

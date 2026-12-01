@@ -6,9 +6,8 @@ not data from a real home.
 
 import asyncio
 
-import pytest
-
 import ha_stubs
+import pytest
 
 from custom_components.torque_pro.const import (
     CONF_EMAIL,

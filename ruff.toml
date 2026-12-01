@@ -1,0 +1,11 @@
+line-length = 100
+# Python 3.13, not 3.14: hacs.json still allows Home Assistant 2025.8 (Python 3.13), and a
+# py314 target lets the formatter write `except A, B:`, which is a syntax error before 3.14.
+target-version = "py313"
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF012"]
+
+[lint.isort]
+force-sort-within-sections = true
+known-first-party = ["homeassistant", "custom_components"]
