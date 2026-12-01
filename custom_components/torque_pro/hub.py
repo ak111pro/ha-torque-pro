@@ -111,6 +111,15 @@ class Vehicle:
         }
 
 
+def _entry_store(hass: HomeAssistant, entry: ConfigEntry) -> Store[dict[str, Any]]:
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
+
+
+async def async_remove_store(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Delete the entry's stored vehicles (the config entry itself is being deleted)."""
+    await _entry_store(hass, entry).async_remove()
+
+
 class TorqueHub:
     """Routes uploads to vehicles and tells the platforms what changed."""
 
@@ -122,9 +131,7 @@ class TorqueHub:
         self._last_vehicle_of_phone: dict[str, str] = {}
         # Metadata that arrived before the profile request of its session (order varies).
         self._pending_meta: dict[str, dict[str, dict[str, str]]] = {}
-        self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
-        )
+        self._store = _entry_store(hass, entry)
 
     @property
     def email_filter(self) -> str | None:
@@ -175,6 +182,27 @@ class TorqueHub:
         except (KeyError, TypeError, ValueError) as err:
             raise ValueError("Torque has not sent an odometer for this vehicle yet") from err
         self.async_set_odometer_correction(vehicle, kilometres - torque)
+
+    @callback
+    def async_remove_vehicle(self, vehicle_id: str) -> None:
+        """Forget a vehicle and its sessions. Its next profile upload adds it again."""
+        self.vehicles.pop(vehicle_id, None)
+        self._sessions = {s: v for s, v in self._sessions.items() if v != vehicle_id}
+        self._last_vehicle_of_phone = {
+            phone: v for phone, v in self._last_vehicle_of_phone.items() if v != vehicle_id
+        }
+        self._schedule_save()
+
+    @callback
+    def async_remove_device(self, identifiers: set[tuple[str, str]]) -> bool:
+        """Whether a device may be deleted from the UI; forgets the vehicle if so.
+
+        Every device of this integration is a vehicle, so any device with our identifier may go.
+        """
+        vehicle_ids = [vehicle_id for domain, vehicle_id in identifiers if domain == DOMAIN]
+        for vehicle_id in vehicle_ids:
+            self.async_remove_vehicle(vehicle_id)
+        return bool(vehicle_ids)
 
     async def async_flush(self) -> None:
         """Write pending changes now (on unload/reload, so a reload never loads stale data)."""

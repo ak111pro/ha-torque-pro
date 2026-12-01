@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.1 – 2026-12-01
+
+### Fixed
+
+- *Odometer* statistics no longer jump after a correction. Lowering the *Odometer reading* (or
+  the correction) used to look like a meter reset to Home Assistant's long-term statistics,
+  which then added the whole reading again. The sensor now uses state class `total`, so the
+  statistics follow the reading down and up.
+
+### Added
+
+- Vehicle devices can be deleted in Home Assistant (device page, ⋮ menu, *Delete*), e.g. an old
+  or renamed vehicle profile. The integration forgets the vehicle; if the app sends that
+  profile again, it comes back as a new device.
+- Deleting the integration now also deletes its stored vehicles instead of leaving the file
+  behind.
+
 ## 0.4.0 – 2026-11-18
 
 ### Added

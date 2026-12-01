@@ -11,11 +11,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.typing import ConfigType
 
 from .const import API_PATH, DATA_LEGACY_ALIAS, DOMAIN, LEGACY_API_PATH
-from .hub import TorqueHub
+from .hub import TorqueHub, async_remove_store
 from .protocol import parse_upload
 
 _LOGGER = logging.getLogger(__name__)
@@ -106,3 +107,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: TorqueConfigEntry) -> bo
 async def async_unload_entry(hass: HomeAssistant, entry: TorqueConfigEntry) -> bool:
     await entry.runtime_data.async_flush()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: TorqueConfigEntry, device_entry: DeviceEntry
+) -> bool:
+    """Let the user delete a vehicle's device, e.g. an old or renamed profile.
+
+    Refused while the entry is not loaded: the stored vehicle would bring the device back.
+    """
+    hub = getattr(entry, "runtime_data", None)
+    if not isinstance(hub, TorqueHub):
+        return False
+    return hub.async_remove_device(device_entry.identifiers)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: TorqueConfigEntry) -> None:
+    """Delete the stored vehicles together with the config entry."""
+    await async_remove_store(hass, entry)

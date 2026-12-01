@@ -11,6 +11,7 @@ import pytest
 
 from custom_components.torque_pro.const import (
     CONF_EMAIL,
+    DOMAIN,
     SIGNAL_NEW_SENSORS,
     SIGNAL_NEW_VEHICLE,
     SIGNAL_UPDATE,
@@ -18,7 +19,7 @@ from custom_components.torque_pro.const import (
     TRIP_RESUMED,
     TRIP_STARTED,
 )
-from custom_components.torque_pro.hub import MAX_SESSIONS, TorqueHub
+from custom_components.torque_pro.hub import MAX_SESSIONS, TorqueHub, async_remove_store
 from custom_components.torque_pro.protocol import Upload
 
 PHONE1 = "a1b2c3d4e5f6g7h8"
@@ -491,3 +492,62 @@ def test_open_trip_is_not_persisted(hub):
     handle(hub, profile={"Name": TRUCK})
     handle(hub, values={"5": 80.0})
     assert restart(hub).vehicles[TRUCK_VID].trip is None
+
+
+# --- removing a vehicle device and the config entry ---------------------------
+
+
+def test_removing_a_vehicle_device_forgets_the_vehicle_and_its_sessions(hub):
+    handle(hub, session="s2", profile={"Name": VAN})
+    handle(hub, session="s1", profile={"Name": TRUCK})  # the phone's last vehicle
+
+    assert hub.async_remove_device({(DOMAIN, TRUCK_VID)}) is True
+    assert set(hub.vehicles) == {VAN_VID}
+
+    # neither the truck's session nor "last vehicle of this phone" leads anywhere any more
+    assert handle(hub, session="s1", values={"5": 90.0}) is True  # accepted, dropped
+    assert hub.vehicles[VAN_VID].values == {}
+    # and the removal is saved
+    assert set(restart(hub).vehicles) == {VAN_VID}
+
+
+def test_removed_vehicle_comes_back_with_its_next_profile_upload(hub):
+    handle(hub, profile={"Name": TRUCK}, meta={"abc": {"full_name": "Custom sensor"}})
+    hub.async_set_odometer_correction(hub.vehicles[TRUCK_VID], 12.5)
+    hub.async_remove_device({(DOMAIN, TRUCK_VID)})
+    ha_stubs.reset_dispatcher()
+
+    handle(hub, profile={"Name": TRUCK})
+    vehicle = hub.vehicles[TRUCK_VID]
+    assert ha_stubs.sent(SIGNAL_NEW_VEHICLE) == [("test", TRUCK_VID)]
+    # a fresh start: no old sensor metadata, no old correction
+    assert vehicle.sensors == {}
+    assert vehicle.odometer_correction == 0.0
+
+
+def test_stale_vehicle_device_without_a_stored_vehicle_can_be_removed(hub):
+    assert hub.async_remove_device({(DOMAIN, "gone_vehicle")}) is True
+
+
+def test_device_without_our_identifier_is_not_removed(hub):
+    handle(hub, profile={"Name": TRUCK})
+    assert hub.async_remove_device({("other_domain", TRUCK_VID)}) is False
+    assert set(hub.vehicles) == {TRUCK_VID}
+
+
+def test_removing_the_entry_deletes_its_stored_vehicles(hub):
+    handle(hub, profile={"Name": TRUCK})
+    asyncio.run(hub.async_flush())
+    other = TorqueHub(ha_stubs.FakeHomeAssistant(), ha_stubs.FakeConfigEntry(entry_id="other"))
+    handle(other, profile={"Name": VAN})
+    asyncio.run(other.async_flush())
+
+    asyncio.run(async_remove_store(hub.hass, hub.entry))
+
+    fresh = TorqueHub(ha_stubs.FakeHomeAssistant(), ha_stubs.FakeConfigEntry())
+    asyncio.run(fresh.async_load())
+    assert fresh.vehicles == {}
+    # another entry's file is left alone
+    kept = TorqueHub(ha_stubs.FakeHomeAssistant(), ha_stubs.FakeConfigEntry(entry_id="other"))
+    asyncio.run(kept.async_load())
+    assert set(kept.vehicles) == {VAN_VID}
