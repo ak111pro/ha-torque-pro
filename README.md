@@ -207,12 +207,23 @@ diagnostics download redacts the e-mail address, phone id and odometer.
 
 ## Development
 
-Parser and PID tests run without Home Assistant:
+There are two test sets. The parser, PID and hub tests in `tests/` run without Home Assistant
+(small stand-ins replace the few Home Assistant names the hub uses):
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements_test.txt
 pytest
+```
+
+The tests in `tests_ha/` run against a real Home Assistant through
+[pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component):
+config and options flow, setup and unload, the upload endpoint and the entities it creates, and
+deleting a vehicle device. They need Python 3.14 and run in their own pytest process:
+
+```bash
+pip install -r requirements_test_ha.txt
+pytest tests_ha
 ```
 
 The tests use synthetic values only and contain no real vehicle or account data.
