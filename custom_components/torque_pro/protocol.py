@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+import math
 import re
 
 # Torque sends standard OBD PIDs both padded and unpadded ("k05" and "k5"), so PIDs are
@@ -54,7 +55,7 @@ def _number(text: str) -> float | None:
         value = float(text)
     except ValueError:
         return None
-    return value if value == value and value not in (float("inf"), float("-inf")) else None
+    return value if math.isfinite(value) else None  # drops "nan", "inf" and "-inf"
 
 
 def parse_upload(items: Iterable[tuple[str, str]]) -> Upload:

@@ -42,10 +42,10 @@ class TorqueTripEvent(TorqueEntity, EventEntity):
     """
 
     _attr_translation_key = "trip"
-    _attr_event_types = [TRIP_STARTED, TRIP_RESUMED, TRIP_NOTICE, TRIP_ENDED]
 
     def __init__(self, hub: TorqueHub, vehicle: Vehicle) -> None:
         super().__init__(hub, vehicle, "trip")
+        self._attr_event_types = [TRIP_STARTED, TRIP_RESUMED, TRIP_NOTICE, TRIP_ENDED]
         self._unsub_timer = None
 
     @property

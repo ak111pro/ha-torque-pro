@@ -72,6 +72,11 @@ class FakeStore:
     async def async_save(self, data: dict) -> None:
         _storage[self.key] = data
 
+    async def async_remove(self) -> None:
+        """Delete the file and drop this store's pending delayed save, like the real one."""
+        _storage.pop(self.key, None)
+        FakeStore.delayed[:] = [item for item in FakeStore.delayed if item[0] is not self]
+
     @classmethod
     def flush_delayed(cls) -> None:
         """Write every pending ``async_delay_save`` payload into the storage."""

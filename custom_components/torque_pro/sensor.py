@@ -49,6 +49,8 @@ async def async_setup_entry(
 
         @callback
         def _new_pids(pids: list[str]) -> None:
+            if hub.vehicles.get(vehicle.vehicle_id) is not vehicle:
+                return  # the vehicle's device was deleted; a new profile brings a new one
             async_add_entities(TorquePidSensor(hub, vehicle, pid) for pid in pids)
 
         entry.async_on_unload(
@@ -179,8 +181,10 @@ class TorqueProfileSensor(TorqueEntity, SensorEntity):
 
         if key == "odometer":
             # The odometer is a main value, not a diagnostic one, and a counter for statistics.
+            # State class total, not total_increasing: a lower "Odometer reading" correction
+            # makes it drop, and total_increasing would count that as a meter reset.
             self._attr_entity_category = None
-            self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+            self._attr_state_class = SensorStateClass.TOTAL
 
     @property
     def native_value(self) -> float | None:
