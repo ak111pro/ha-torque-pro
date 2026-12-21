@@ -137,7 +137,7 @@ The app reports a notice at the start of a trip. The **Trip** event entity fires
 | `trip_started` | The notice starts with "Trip started" |
 | `trip_resumed` | The notice starts with "Trip resumed" |
 | `trip_notice` | Any other notice |
-| `trip_ended` | The car stopped being active: no OBD value changed for the *Active timeout* (the same rule as the Active sensor, 60 s by default) |
+| `trip_ended` | No OBD value changed for 5 minutes, or for the *Active timeout* if that is longer. A shorter stop belongs to the trip |
 
 The notice events carry the original text as `message`. `trip_ended` carries the trip summary:
 
@@ -156,7 +156,8 @@ The app keeps its trip counters running across a short stop ("Trip resumed"), so
 uses the difference between the first and last value of *this* trip; a counter that drops
 (the app started a new trip of its own) is counted from the drop. A value the app did not send
 is `null`. The trip is kept in memory only: after a Home Assistant restart during a drive, the
-next summary covers the part after the restart. Trips end even while the Trip entity is
+next summary covers the part after the restart. A trip in which the OBD values changed only once
+is not reported. Trips end even while the Trip entity is
 disabled, so the next drive always starts a trip of its own.
 
 The entity's state is the time of the last event, so trigger on the state and check the event

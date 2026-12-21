@@ -14,10 +14,10 @@ from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.torque_pro.const import (
     API_PATH,
-    DEFAULT_DRIVING_TIMEOUT,
     DOMAIN,
     SIGNAL_TRIP_ENDED,
     TRIP_ENDED,
+    TRIP_TIMEOUT,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -35,7 +35,7 @@ async def _upload(hass: HomeAssistant, client, **extra: str) -> None:
 
 
 async def _wait_past_the_timeout(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
-    freezer.tick(timedelta(seconds=DEFAULT_DRIVING_TIMEOUT + 2))
+    freezer.tick(timedelta(seconds=TRIP_TIMEOUT + 2))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
 

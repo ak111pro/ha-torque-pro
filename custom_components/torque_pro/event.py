@@ -35,9 +35,9 @@ async def async_setup_entry(
 class TorqueTripEvent(TorqueEntity, EventEntity):
     """Fires when the app reports a trip start or resume, and when the car stops being active.
 
-    "Trip ended" uses the same rule as the Active sensor: no OBD value changed for the
-    configured timeout. The hub decides that, so trips also end while this entity is disabled;
-    the entity only passes the summary (distance, duration, fuel, ...) on as the event.
+    "Trip ended" means that no OBD value changed for TRIP_TIMEOUT. The hub decides that, so trips
+    also end while this entity is disabled; the entity only passes the summary (distance, duration,
+    fuel, ...) on as the event.
     """
 
     _attr_translation_key = "trip"

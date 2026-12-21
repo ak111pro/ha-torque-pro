@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed
+
+- A trip now ends 5 minutes after the last changed OBD value (or after the *Active timeout* if that
+  is longer), even while the app keeps uploading the last values of a parked car. Before, `trip_ended`
+  waited until the uploads stopped, and then for the *Active timeout* (60 s by default). Shorter stops
+  belong to the trip. The *Active* sensor is unchanged.
+- A trip in which the OBD values changed only once no longer fires `trip_ended`. After a Home
+  Assistant restart, a parked car whose app was still uploading was reported as an empty trip.
+
 ### Fixed
 
 - Trip summary: when the app resets its trip counters during a drive, distance, fuel and cost

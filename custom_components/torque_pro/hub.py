@@ -30,6 +30,7 @@ from .const import (
     TRIP_NOTICE,
     TRIP_RESUMED,
     TRIP_STARTED,
+    TRIP_TIMEOUT,
 )
 from .pids import KNOWN_PIDS
 from .protocol import Upload
@@ -140,7 +141,7 @@ class TorqueHub:
         # Metadata that arrived before the profile request of its session (order varies).
         self._pending_meta: dict[str, dict[str, dict[str, str]]] = {}
         self._store = _entry_store(hass, entry)
-        # vehicle id -> cancels the pending trip-end check of that vehicle's open trip
+        # vehicle id -> cancels the pending trip end of that vehicle's open trip
         self._trip_timers: dict[str, Callable[[], None]] = {}
 
     @property
@@ -307,6 +308,7 @@ class TorqueHub:
                 vehicle.trip = Trip(
                     started=vehicle.last_obd_change, start_odometer=vehicle.odometer
                 )
+            self._schedule_trip_end(vehicle)
         if vehicle.trip is not None:
             vehicle.trip.add(upload.values)
         vehicle.values.update(upload.values)
@@ -333,40 +335,34 @@ class TorqueHub:
                 vehicle.last_notice = (TRIP_RESUMED, message)
             else:
                 vehicle.last_notice = (TRIP_NOTICE, message)
-        if vehicle.trip is not None:
-            self._schedule_trip_end_check(vehicle)
         async_dispatcher_send(self.hass, SIGNAL_UPDATE.format(vehicle.vehicle_id))
         return True
 
     # ------------------------------------------------------------------ trip end
 
     @callback
-    def _schedule_trip_end_check(self, vehicle: Vehicle) -> None:
-        """(Re)start the check that ends the trip, one timeout after this upload.
+    def _schedule_trip_end(self, vehicle: Vehicle) -> None:
+        """(Re)start the timer that ends the trip, one timeout after this OBD change.
 
-        Every routed upload of a vehicle with an open trip restarts it, so the check runs once
-        uploads pause for longer than the timeout.
+        Uploads that only repeat the last values do not restart it: the app keeps sending them
+        after the ignition is off.
         """
         self._cancel_trip_timer(vehicle.vehicle_id)
 
         @callback
-        def _check(_now: datetime) -> None:
+        def _end(_now: datetime) -> None:
             self._trip_timers.pop(vehicle.vehicle_id, None)
-            self._check_trip_end(vehicle)
+            self._trip_timed_out(vehicle)
 
         self._trip_timers[vehicle.vehicle_id] = async_call_later(
-            self.hass, self.driving_timeout.total_seconds() + 1, _check
+            self.hass, max(TRIP_TIMEOUT, self.driving_timeout.total_seconds()) + 1, _end
         )
 
     @callback
-    def _check_trip_end(self, vehicle: Vehicle) -> None:
-        """End the trip once no OBD value changed for the timeout; tell the Trip entity."""
+    def _trip_timed_out(self, vehicle: Vehicle) -> None:
+        """End the trip: no OBD value changed for the timeout. Tell the Trip entity."""
         if self.vehicles.get(vehicle.vehicle_id) is not vehicle:
             return  # the vehicle was deleted meanwhile
-        last = vehicle.last_obd_change
-        if last is not None and dt_util.utcnow() - last < self.driving_timeout:
-            self._schedule_trip_end_check(vehicle)  # still active
-            return
         summary = self.async_end_trip(vehicle)
         if summary is not None:
             async_dispatcher_send(self.hass, SIGNAL_TRIP_ENDED.format(vehicle.vehicle_id), summary)
@@ -378,17 +374,21 @@ class TorqueHub:
 
     @callback
     def async_cancel_trip_timers(self) -> None:
-        """Stop all trip-end checks (entry unload). Open trips are runtime only, as before."""
+        """Stop all trip-end timers (entry unload). Open trips are runtime only, as before."""
         for vehicle_id in list(self._trip_timers):
             self._cancel_trip_timer(vehicle_id)
 
     @callback
     def async_end_trip(self, vehicle: Vehicle) -> dict[str, Any] | None:
-        """Close the vehicle's trip and return its summary (None without a trip)."""
+        """Close the vehicle's trip and return its summary.
+
+        None without a trip, and for a trip with a single OBD change: after a Home Assistant
+        restart the first upload of a parked car looks like one.
+        """
         trip, vehicle.trip = vehicle.trip, None
-        if trip is None:
+        ended = vehicle.last_obd_change
+        if trip is None or ended is None or ended == trip.started:
             return None
-        ended = vehicle.last_obd_change or trip.started
         minutes = (ended - trip.started).total_seconds() / 60
         distance = trip.delta(TRIP_DISTANCE)
         fuel = trip.delta(TRIP_FUEL)
