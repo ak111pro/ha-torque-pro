@@ -13,6 +13,9 @@ CONF_EMAIL = "email"
 CONF_DRIVING_TIMEOUT = "driving_timeout"
 DEFAULT_DRIVING_TIMEOUT = 60  # seconds without a changed OBD value before "Active" turns off
 
+# Seconds without a changed OBD value before a trip is over; a longer "Active" timeout wins.
+TRIP_TIMEOUT = 300
+
 DATA_LEGACY_ALIAS = f"{DOMAIN}_legacy_alias"
 
 STORAGE_VERSION = 1

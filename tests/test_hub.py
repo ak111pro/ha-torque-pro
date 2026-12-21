@@ -12,7 +12,6 @@ import pytest
 from custom_components.torque_pro.const import (
     CONF_DRIVING_TIMEOUT,
     CONF_EMAIL,
-    DEFAULT_DRIVING_TIMEOUT,
     DOMAIN,
     SIGNAL_NEW_SENSORS,
     SIGNAL_NEW_VEHICLE,
@@ -21,6 +20,7 @@ from custom_components.torque_pro.const import (
     TRIP_NOTICE,
     TRIP_RESUMED,
     TRIP_STARTED,
+    TRIP_TIMEOUT,
 )
 from custom_components.torque_pro.hub import MAX_SESSIONS, TorqueHub, async_remove_store
 from custom_components.torque_pro.protocol import Upload
@@ -475,6 +475,7 @@ def test_trip_without_counters_or_profile_odometer_reports_none(hub):
     handle(hub, profile={"Name": TRUCK})
     vehicle = hub.vehicles[TRUCK_VID]
     handle(hub, values={"5": 80.0})
+    handle(hub, values={"5": 81.0})
     summary = hub.async_end_trip(vehicle)
     assert summary["distance_km"] is None
     assert summary["fuel_l_per_100km"] is None
@@ -550,7 +551,7 @@ def test_trip_ends_after_the_timeout_even_with_nothing_listening(hub):
     handle(hub, values={"5": 80.0, "ff1204": 10.0})
     handle(hub, values={"5": 81.0, "ff1204": 14.5})
     [timer] = ha_stubs.timers.pending()
-    assert timer.delay == DEFAULT_DRIVING_TIMEOUT + 1
+    assert timer.delay == TRIP_TIMEOUT + 1
 
     ha_stubs.timers.fire()  # no OBD change since: the trip is over
     assert vehicle.trip is None
@@ -572,15 +573,16 @@ def test_no_check_without_an_open_trip(hub):
     assert ha_stubs.timers.pending() == []
 
 
-def test_every_upload_during_a_trip_restarts_the_check_with_the_set_timeout(hub):
-    hub.entry.options[CONF_DRIVING_TIMEOUT] = 120
+def test_only_an_obd_change_restarts_the_trip_end(hub):
     handle(hub, profile={"Name": TRUCK})
     handle(hub, values={"5": 80.0})
     [first] = ha_stubs.timers.pending()
-    handle(hub, values={"ff1001": 30.0})  # no OBD change, but the trip is still open
+    handle(hub, values={"5": 80.0, "ff1001": 30.0})  # frozen OBD value, moving phone
+    assert ha_stubs.timers.pending() == [first]
+    handle(hub, values={"5": 81.0})
     [second] = ha_stubs.timers.pending()
     assert first.cancelled
-    assert second.delay == 121
+    assert second.delay == TRIP_TIMEOUT + 1
 
 
 def test_filtered_upload_leaves_the_check_alone(hub):
@@ -592,13 +594,21 @@ def test_filtered_upload_leaves_the_check_alone(hub):
     assert ha_stubs.timers.pending() == [timer]
 
 
-def test_check_waits_again_while_the_last_obd_change_is_recent(hub):
-    hub.entry.options[CONF_DRIVING_TIMEOUT] = 3600  # the fake clock moves a minute per reading
+def test_active_timeout_longer_than_the_trip_timeout_wins(hub):
+    hub.entry.options[CONF_DRIVING_TIMEOUT] = 3600
     handle(hub, profile={"Name": TRUCK})
     handle(hub, values={"5": 80.0})
+    [timer] = ha_stubs.timers.pending()
+    assert timer.delay == 3601
+
+
+def test_single_obd_change_is_not_reported_as_a_trip(hub):
+    # First upload of a parked car after a Home Assistant restart, then the same values again.
+    handle(hub, profile={"Name": TRUCK})
+    handle(hub, values={"5": 80.0, "ff1204": 10.0})
+    handle(hub, values={"5": 80.0, "ff1204": 10.0})
     ha_stubs.timers.fire()
-    assert hub.vehicles[TRUCK_VID].trip is not None
-    assert len(ha_stubs.timers.pending()) == 1
+    assert hub.vehicles[TRUCK_VID].trip is None
     assert trip_ends() == []
 
 
@@ -607,6 +617,8 @@ def test_each_vehicle_has_its_own_check(hub):
     handle(hub, session="s2", profile={"Name": VAN})
     handle(hub, session="s1", values={"5": 80.0})
     handle(hub, session="s2", values={"5": 70.0})
+    handle(hub, session="s1", values={"5": 81.0})
+    handle(hub, session="s2", values={"5": 71.0})
     assert len(ha_stubs.timers.pending()) == 2
     ha_stubs.timers.fire()
     assert len(trip_ends(TRUCK_VID)) == len(trip_ends(VAN_VID)) == 1
