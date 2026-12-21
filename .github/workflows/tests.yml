@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  # HA-free stub set (tests/), on the oldest Python the integration supports (HA 2025.8).
+  # HA-free stub set (tests/).
   pytest:
     name: pytest
     runs-on: ubuntu-latest

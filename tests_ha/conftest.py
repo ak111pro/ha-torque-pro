@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.torque_pro.const import CONF_EMAIL, DOMAIN
 from homeassistant.core import HomeAssistant
@@ -34,11 +34,6 @@ def upload_params(**extra: str) -> dict[str, str]:
         "profileOdometer": "12000",
         **extra,
     }
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Load the integration from custom_components."""
 
 
 @pytest.fixture
