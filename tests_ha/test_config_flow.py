@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.torque_pro.const import CONF_DRIVING_TIMEOUT, CONF_EMAIL, DOMAIN
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState

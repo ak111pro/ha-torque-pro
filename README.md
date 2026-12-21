@@ -45,11 +45,11 @@ sensors (and their last values) across restarts.
 
 ## Installation
 
-### HACS
+### Marketplace
 
-Search for **Torque Pro** in HACS, download it and restart Home Assistant.
+Search for **Torque Pro** in the Marketplace (formerly HACS), download it and restart Home Assistant.
 
-If it does not show up (older HACS data), add it as a custom repository instead: in HACS open
+If it does not show up, add it as a custom repository instead: in the Marketplace open
 the three-dot menu, choose **Custom repositories**, add `https://github.com/ak111pro/ha-torque-pro`
 with category **Integration**, then download **Torque Pro** and restart.
 
@@ -58,7 +58,7 @@ with category **Integration**, then download **Torque Pro** and restart.
 Copy the folder `custom_components/torque_pro` of this repository into the
 `custom_components` folder of your Home Assistant configuration and restart Home Assistant.
 
-Requires Home Assistant 2025.8.0 or newer.
+Requires Home Assistant 2026.12.0 or newer.
 
 ## Setup
 
@@ -221,7 +221,7 @@ pytest
 ```
 
 The tests in `tests_ha/` run against a real Home Assistant through
-[pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component):
+[pytest-homeassistant](https://pypi.org/project/pytest-homeassistant/):
 config and options flow, setup and unload, the upload endpoint and the entities it creates, and
 deleting a vehicle device. They need Python 3.14 and run in their own pytest process:
 

@@ -1,6 +1,6 @@
 line-length = 100
-# Python 3.13, not 3.14: hacs.json still allows Home Assistant 2025.8 (Python 3.13), and a
-# py314 target lets the formatter write `except A, B:`, which is a syntax error before 3.14.
+# Python 3.13, not 3.14: the stub tests in tests/ also run on 3.13, and a py314 target lets the
+# formatter write `except A, B:`, which is a syntax error before 3.14.
 target-version = "py313"
 
 [lint]

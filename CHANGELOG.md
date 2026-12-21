@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Requires Home Assistant 2026.12.0 or newer. On an older version, stay on the current release.
 - A trip now ends 5 minutes after the last changed OBD value (or after the *Active timeout* if that
   is longer), even while the app keeps uploading the last values of a parked car. Before, `trip_ended`
   waited until the uploads stopped, and then for the *Active timeout* (60 s by default). Shorter stops
