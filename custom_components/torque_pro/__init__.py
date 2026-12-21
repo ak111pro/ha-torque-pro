@@ -56,11 +56,7 @@ class TorqueUploadView(HomeAssistantView):
 
     async def _handle(self, request: web.Request, items) -> web.Response:
         hass = request.app[KEY_HASS]
-        entries = [
-            entry
-            for entry in hass.config_entries.async_loaded_entries(DOMAIN)
-            if isinstance(getattr(entry, "runtime_data", None), TorqueHub)
-        ]
+        entries = hass.config_entries.async_loaded_entries(DOMAIN)
         if entries:
             try:
                 upload = parse_upload(items)

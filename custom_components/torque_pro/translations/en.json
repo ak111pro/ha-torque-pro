@@ -11,9 +11,6 @@
           "email": "Only accept uploads whose \"User Email Address\" in the app matches. Leave empty to accept all."
         }
       }
-    },
-    "abort": {
-      "single_instance_allowed": "Torque Pro is already set up. All phones and vehicles use the same entry."
     }
   },
   "options": {

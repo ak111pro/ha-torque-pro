@@ -103,14 +103,10 @@ class TorquePidSensor(TorqueEntity, RestoreSensor):
             )
         if self.pid in self.vehicle.values:
             self._value = self.vehicle.values[self.pid]
-        elif (last := await self.async_get_last_sensor_data()) is not None:
-            if isinstance(last.native_value, (int, float)):
-                self._value = float(last.native_value)
-            elif last.native_value is not None:
-                try:
-                    self._value = float(last.native_value)
-                except (TypeError, ValueError):
-                    self._value = None
+        elif (last := await self.async_get_last_sensor_data()) is not None and isinstance(
+            last.native_value, (int, float)
+        ):
+            self._value = float(last.native_value)
 
     @callback
     def _handle_upload(self) -> None:
@@ -188,15 +184,13 @@ class TorqueProfileSensor(TorqueEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
+        if self._profile_key == "Odometer":
+            return self.vehicle.odometer
         raw = self.vehicle.profile.get(self._profile_key)
         try:
-            value = float(raw) if raw not in (None, "") else None
+            return float(raw) if raw not in (None, "") else None
         except ValueError:
             return None
-        if value is not None and self._profile_key == "Odometer":
-            # Torque counts only what it has logged; the correction brings it to the dashboard.
-            value += self.vehicle.odometer_correction
-        return value
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:

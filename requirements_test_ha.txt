@@ -1,2 +1,4 @@
 # Tests against a real Home Assistant (tests_ha/): Home Assistant 2026.10.4, Python 3.14.
 pytest-homeassistant-custom-component==0.13.375
+# The version Home Assistant 2026.10.4 pins; pip would install a newer one the harness cannot patch.
+habluetooth==7.1.2

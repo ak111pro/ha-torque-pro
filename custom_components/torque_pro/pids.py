@@ -146,7 +146,7 @@ def describe(pid: str, full_name: str | None, unit: str | None) -> PidInfo:
         device_class=device_class,
         statistics=known.statistics if known else True,
         precision=known.precision if known else None,
-        # Home Assistant only accepts total/total_increasing for volume and energy sensors.
-        total=(known.total if known else False) or device_class in ("volume", "energy"),
+        # Home Assistant only accepts total/total_increasing for volume sensors.
+        total=(known.total if known else False) or device_class == "volume",
         icon=known.icon if known else None,
     )
