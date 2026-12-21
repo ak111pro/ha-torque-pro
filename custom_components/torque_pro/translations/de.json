@@ -11,9 +11,6 @@
           "email": "Nur Uploads annehmen, deren „Benutzer-E-Mail-Adresse“ in der App passt. Leer lassen, um alle anzunehmen."
         }
       }
-    },
-    "abort": {
-      "single_instance_allowed": "Torque Pro ist bereits eingerichtet. Alle Handys und Fahrzeuge nutzen denselben Eintrag."
     }
   },
   "options": {

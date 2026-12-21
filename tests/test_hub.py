@@ -36,7 +36,7 @@ VAN_VID = "a1b2c3d4e5f6_work_van"
 def handle(hub, phone_id=PHONE1, session="s1", **kwargs):
     """Feed one upload to the hub and return its answer."""
     kwargs.setdefault("email", None)
-    upload = Upload(phone_id=phone_id, session=session, time_ms=None, **kwargs)
+    upload = Upload(phone_id=phone_id, session=session, **kwargs)
     return hub.async_handle_upload(upload)
 
 

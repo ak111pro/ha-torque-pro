@@ -138,27 +138,19 @@ def test_identity_fields(parse):
     assert upload.phone_id == "0123456789abcdef"
     assert upload.session == "11111111-2222-3333-4444-555555555555"
     assert upload.email == "driver@example.com"
-    assert upload.time_ms == 1700000000000
 
 
 def test_empty_identity_fields_become_none(parse):
-    upload = parse([("id", ""), ("session", ""), ("eml", ""), ("notice", ""), ("noticeClass", "")])
+    upload = parse([("id", ""), ("session", ""), ("eml", ""), ("notice", "")])
     assert upload.phone_id is None
     assert upload.session is None
     assert upload.email is None
     assert upload.notice is None
-    assert upload.notice_class is None
-
-
-@pytest.mark.parametrize("value", ["abc", "", "-5", "1.5"])
-def test_invalid_time_is_none(parse, value):
-    assert parse([("time", value)]).time_ms is None
 
 
 def test_notice(parse):
-    upload = parse([("notice", "Trip started"), ("noticeClass", "1")])
+    upload = parse([("notice", "Trip started")])
     assert upload.notice == "Trip started"
-    assert upload.notice_class == "1"
 
 
 def test_unknown_keys_ignored(parse):

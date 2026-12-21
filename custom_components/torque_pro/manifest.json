@@ -1,6 +1,7 @@
 {
   "domain": "torque_pro",
   "name": "Torque Pro",
+  "categories": ["vehicles_transport.cars_evs"],
   "codeowners": ["@ak111pro"],
   "config_flow": true,
   "dependencies": ["http"],
@@ -8,7 +9,6 @@
   "integration_type": "hub",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/ak111pro/ha-torque-pro/issues",
-  "loggers": ["custom_components.torque_pro"],
   "requirements": [],
   "single_config_entry": true,
   "version": "0.4.2"

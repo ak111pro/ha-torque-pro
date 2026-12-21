@@ -108,7 +108,7 @@ Everything belongs to one device per vehicle.
 
 | Entity | Type | Description |
 | --- | --- | --- |
-| One sensor per reported value (for example *Engine RPM*, *Speed (GPS)*, *Voltage (Control Module)*) | sensor | Named and unit-converted as the app sends it; keeps the last value across restarts. Attributes `pid` and `short_name` |
+| One sensor per reported value (for example *Engine RPM*, *Speed (GPS)*, *Voltage (Control Module)*) | sensor | Name and unit as the app sends them; keeps the last value across restarts. Attributes `pid` and `short_name` |
 | Location | device tracker | GPS position and accuracy; ignores the 0/0 the app sends before it has a fix |
 | Active | binary sensor (running) | On while OBD values change (engine data, not GPS) |
 | Trip | event | Event types `trip_started`, `trip_resumed`, `trip_notice` (attribute `message`) and `trip_ended` (trip summary, see [Events](#events)) |
@@ -137,7 +137,7 @@ The app reports a notice at the start of a trip. The **Trip** event entity fires
 | `trip_started` | The notice starts with "Trip started" |
 | `trip_resumed` | The notice starts with "Trip resumed" |
 | `trip_notice` | Any other notice |
-| `trip_ended` | The car stopped being active: no OBD value changed for the *Driving* timeout (the same rule as the Driving sensor, 60 s by default) |
+| `trip_ended` | The car stopped being active: no OBD value changed for the *Active timeout* (the same rule as the Active sensor, 60 s by default) |
 
 The notice events carry the original text as `message`. `trip_ended` carries the trip summary:
 

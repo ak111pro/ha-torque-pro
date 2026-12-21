@@ -36,14 +36,12 @@ class Upload:
 
     phone_id: str | None
     session: str | None
-    time_ms: int | None
     email: str | None
     values: dict[str, float] = field(default_factory=dict)
     # pid -> {"full_name": .., "short_name": .., "user_unit": .., "default_unit": ..}
     meta: dict[str, dict[str, str]] = field(default_factory=dict)
     profile: dict[str, str] = field(default_factory=dict)
     notice: str | None = None
-    notice_class: str | None = None
 
     @property
     def profile_name(self) -> str | None:
@@ -63,7 +61,7 @@ def parse_upload(items: Iterable[tuple[str, str]]) -> Upload:
 
     Keys may repeat (Torque sends GPS keys twice); the first value wins.
     """
-    upload = Upload(phone_id=None, session=None, time_ms=None, email=None)
+    upload = Upload(phone_id=None, session=None, email=None)
     seen: set[str] = set()
     for key, value in items:
         if key in seen:
@@ -75,12 +73,8 @@ def parse_upload(items: Iterable[tuple[str, str]]) -> Upload:
             upload.session = value or None
         elif key == "eml":
             upload.email = value or None
-        elif key == "time":
-            upload.time_ms = int(value) if value.isdigit() else None
         elif key == "notice":
             upload.notice = value or None
-        elif key == "noticeClass":
-            upload.notice_class = value or None
         elif key.startswith("profile") and len(key) > len("profile"):
             upload.profile[key[len("profile") :]] = value
         elif match := _VALUE_KEY.fullmatch(key):

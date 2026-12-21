@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -14,7 +12,6 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
 from . import TorqueConfigEntry
-from .const import CONF_DRIVING_TIMEOUT, DEFAULT_DRIVING_TIMEOUT
 from .entity import TorqueEntity, async_setup_vehicle_entities
 from .hub import TorqueHub, Vehicle
 
@@ -45,21 +42,16 @@ class TorqueActiveSensor(TorqueEntity, BinarySensorEntity):
         self._unsub_timer = None
 
     @property
-    def _timeout(self) -> timedelta:
-        seconds = self.hub.entry.options.get(CONF_DRIVING_TIMEOUT, DEFAULT_DRIVING_TIMEOUT)
-        return timedelta(seconds=seconds)
-
-    @property
     def is_on(self) -> bool:
         last = self.vehicle.last_obd_change
-        return last is not None and dt_util.utcnow() - last < self._timeout
+        return last is not None and dt_util.utcnow() - last < self.hub.driving_timeout
 
     @callback
     def _handle_upload(self) -> None:
         if self._unsub_timer:
             self._unsub_timer()
         self._unsub_timer = async_call_later(
-            self.hass, self._timeout.total_seconds() + 1, self._expired
+            self.hass, self.hub.driving_timeout.total_seconds() + 1, self._expired
         )
         self.async_write_ha_state()
 
