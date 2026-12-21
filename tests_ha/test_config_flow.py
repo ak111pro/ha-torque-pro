@@ -34,6 +34,15 @@ async def test_user_flow_creates_the_entry_with_a_trimmed_email(hass: HomeAssist
     assert entry.runtime_data.email_filter == EMAIL
 
 
+async def test_user_flow_hides_the_old_address_while_the_core_platform_is_loaded(
+    hass: HomeAssistant,
+) -> None:
+    hass.config.components.add("torque.sensor")
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["type"] is FlowResultType.FORM
+    assert result["description_placeholders"]["legacy_url"] == "—"
+
+
 async def test_user_flow_without_email_accepts_every_upload(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})

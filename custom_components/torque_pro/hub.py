@@ -65,6 +65,10 @@ class Trip:
         for pid in TRIP_COUNTERS:
             if pid in values:
                 self.first.setdefault(pid, values[pid])
+                # Two uploads in a row below the trip's first value: the app reset the counter
+                # mid-trip, so count from the reset. A single low value can be a late upload.
+                if max(values[pid], self.last.get(pid, values[pid])) < self.first[pid]:
+                    self.first[pid] = 0.0
                 self.last[pid] = values[pid]
         for pid in SPEED_PIDS:
             if pid in values and (self.max_speed is None or values[pid] > self.max_speed):
@@ -73,9 +77,8 @@ class Trip:
     def delta(self, pid: str) -> float | None:
         if pid not in self.last:
             return None
-        # A counter that went down was reset by the app mid-trip: count from the reset.
-        first = self.first[pid] if self.last[pid] >= self.first[pid] else 0.0
-        return self.last[pid] - first
+        first, last = self.first[pid], self.last[pid]
+        return last - first if last >= first else last
 
 
 @dataclass(slots=True)
@@ -181,6 +184,7 @@ class TorqueHub:
     def async_set_odometer_correction(self, vehicle: Vehicle, kilometres: float) -> None:
         """Store a new correction and let the odometer show it right away."""
         vehicle.odometer_correction = kilometres
+        vehicle.last_notice = None  # already reported; this update is not an upload
         self._schedule_save()
         async_dispatcher_send(self.hass, SIGNAL_UPDATE.format(vehicle.vehicle_id))
 
@@ -231,7 +235,13 @@ class TorqueHub:
             vehicle_id = f"{phone[:12]}_{_slug(upload.profile_name)}"
             vehicle = self.vehicles.get(vehicle_id)
             if vehicle is None:
-                vehicle = Vehicle(vehicle_id=vehicle_id, name=upload.profile_name, phone_id=phone)
+                # With its profile: the new entities build the device's model from it at once.
+                vehicle = Vehicle(
+                    vehicle_id=vehicle_id,
+                    name=upload.profile_name,
+                    phone_id=phone,
+                    profile=dict(upload.profile),
+                )
                 self.vehicles[vehicle_id] = vehicle
                 async_dispatcher_send(
                     self.hass, SIGNAL_NEW_VEHICLE, self.entry.entry_id, vehicle_id
