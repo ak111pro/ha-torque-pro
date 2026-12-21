@@ -59,6 +59,8 @@ class Trip:
     started: datetime
     first: dict[str, float] = field(default_factory=dict)
     last: dict[str, float] = field(default_factory=dict)
+    top: dict[str, float] = field(default_factory=dict)  # highest value since the last reset
+    done: dict[str, float] = field(default_factory=dict)  # counted before the last reset
     max_speed: float | None = None
     start_odometer: float | None = None
 
@@ -66,10 +68,15 @@ class Trip:
         for pid in TRIP_COUNTERS:
             if pid in values:
                 self.first.setdefault(pid, values[pid])
-                # Two uploads in a row below the trip's first value: the app reset the counter
-                # mid-trip, so count from the reset. A single low value can be a late upload.
-                if max(values[pid], self.last.get(pid, values[pid])) < self.first[pid]:
+                # Two uploads in a row far below the highest value: the app reset the counter
+                # mid-trip. Keep what was counted and go on from zero. A single low value can be
+                # a late upload.
+                top = self.top.setdefault(pid, values[pid])
+                if max(values[pid], self.last.get(pid, top)) < top / 2:
+                    self.done[pid] = self.done.get(pid, 0.0) + top - self.first[pid]
                     self.first[pid] = 0.0
+                    self.top[pid] = values[pid]
+                self.top[pid] = max(self.top[pid], values[pid])
                 self.last[pid] = values[pid]
         for pid in SPEED_PIDS:
             if pid in values and (self.max_speed is None or values[pid] > self.max_speed):
@@ -79,7 +86,7 @@ class Trip:
         if pid not in self.last:
             return None
         first, last = self.first[pid], self.last[pid]
-        return last - first if last >= first else last
+        return self.done.get(pid, 0.0) + (last - first if last >= first else last)
 
 
 @dataclass(slots=True)

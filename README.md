@@ -84,7 +84,7 @@ rejected before reaching the integration.
 | Option | Default | Allowed | Description |
 | --- | --- | --- | --- |
 | E-mail filter | empty | any address | Only accept uploads whose app e-mail address matches; empty accepts all |
-| Active timeout | 60 s | 15 to 3600 s | The Active sensor turns off after this long without a changed OBD value |
+| Active timeout | 60 s | 15 to 3600 s | The Active sensor turns off after this long without a changed OBD value. A value above 300 s also delays the end of a trip |
 
 ## Migrating from the core `torque` integration
 
@@ -154,7 +154,7 @@ The notice events carry the original text as `message`. `trip_ended` carries the
 
 The app keeps its trip counters running across a short stop ("Trip resumed"), so the summary
 uses the difference between the first and last value of *this* trip; a counter that drops
-(the app started a new trip of its own) is counted from the drop. A value the app did not send
+(the app started a new trip of its own) goes on from zero, and both parts are added up. A value the app did not send
 is `null`. The trip is kept in memory only: after a Home Assistant restart during a drive, the
 next summary covers the part after the restart. A trip in which the OBD values changed only once
 is not reported. Trips end even while the Trip entity is

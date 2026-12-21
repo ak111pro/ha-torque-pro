@@ -15,8 +15,7 @@
 ### Fixed
 
 - Trip summary: when the app resets its trip counters during a drive, distance, fuel and cost
-  are now counted from the reset even if the counter later passes its old value again. Before,
-  such a trip was reported far too short.
+  now include the parts before and after the reset. Before, such a trip was reported far too short.
 - Entering an *Odometer reading* (or correction) no longer fires the last trip notice, e.g.
   `trip_started`, a second time.
 - A new vehicle's device shows the right model from the start instead of "Vehicle profile".

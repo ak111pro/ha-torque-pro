@@ -22,7 +22,7 @@
           "driving_timeout": "Active timeout"
         },
         "data_description": {
-          "driving_timeout": "The \"Active\" sensor turns off after this long without a changed OBD value."
+          "driving_timeout": "The \"Active\" sensor turns off after this long without a changed OBD value. Above 300 seconds it also delays the end of a trip."
         }
       }
     }

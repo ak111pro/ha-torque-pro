@@ -459,6 +459,7 @@ def test_counter_reset_during_a_trip_counts_from_the_reset(hub):
     [
         ((40.0, 41.5, 45.0), 5.0),  # normal trip
         ((40.0, 3.0, 4.0, 45.0), 45.0),  # reset, then past the trip's first value again
+        ((2.0, 12.0, 0.0, 0.5, 5.0), 15.0),  # new app trip after a short stop: both legs count
         ((40.0, 39.5, 45.0), 5.0),  # a late upload right after the first one is no reset
         ((40.0, 45.0, 0.0, 46.0), 6.0),  # nor is a single zero
         ((40.0, 45.0, 44.9, 46.0), 6.0),  # a late upload with a slightly older value is no reset

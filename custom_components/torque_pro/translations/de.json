@@ -22,7 +22,7 @@
           "driving_timeout": "Aktiv-Zeitlimit"
         },
         "data_description": {
-          "driving_timeout": "Der Sensor „Aktiv“ schaltet nach dieser Zeit ohne geänderten OBD-Wert aus."
+          "driving_timeout": "Der Sensor „Aktiv“ schaltet nach dieser Zeit ohne geänderten OBD-Wert aus. Über 300 Sekunden verzögert er auch das Ende einer Fahrt."
         }
       }
     }
