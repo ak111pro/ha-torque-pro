@@ -193,6 +193,8 @@ automation:
   the web upload, so they are not available.
 - Sensor **names and units come from the app**. Values are in the **app's units**: if you
   change a unit in the app, the values change, too. No conversion is done.
+- The **trip summary** is only verified with the app set to metric units. After changing a unit
+  in the app, reload the integration.
 - The app sends sensor **names only at the start of a trip**. Right after installing, before
   the first trip, sensors appear as soon as values with names this integration already knows
   arrive; other values wait for their name and show up after the next trip start.

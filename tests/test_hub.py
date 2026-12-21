@@ -108,6 +108,18 @@ def test_profile_creates_vehicle_and_signals_new_vehicle_once(hub):
     assert len(ha_stubs.sent(SIGNAL_NEW_VEHICLE)) == 1
 
 
+def test_new_vehicle_has_its_profile_when_it_is_announced(hub):
+    announced = []
+
+    def listener(_hass, signal, *payload):
+        if signal == SIGNAL_NEW_VEHICLE:
+            announced.append(dict(hub.vehicles[payload[1]].profile))
+
+    ha_stubs.dispatcher_send.side_effect = listener
+    handle(hub, profile={"Name": TRUCK, "Weight": "1500"})
+    assert announced == [{"Name": TRUCK, "Weight": "1500"}]
+
+
 def test_renamed_profile_creates_a_second_vehicle(hub):
     handle(hub, profile={"Name": TRUCK})
     handle(hub, session="s2", profile={"Name": VAN})
@@ -442,6 +454,23 @@ def test_counter_reset_during_a_trip_counts_from_the_reset(hub):
     assert hub.async_end_trip(vehicle)["distance_km"] == 3.0
 
 
+@pytest.mark.parametrize(
+    ("counter", "distance"),
+    [
+        ((40.0, 41.5, 45.0), 5.0),  # normal trip
+        ((40.0, 3.0, 4.0, 45.0), 45.0),  # reset, then past the trip's first value again
+        ((40.0, 39.5, 45.0), 5.0),  # a late upload right after the first one is no reset
+        ((40.0, 45.0, 0.0, 46.0), 6.0),  # nor is a single zero
+        ((40.0, 45.0, 44.9, 46.0), 6.0),  # a late upload with a slightly older value is no reset
+    ],
+)
+def test_trip_distance_with_resets_and_late_uploads(hub, counter, distance):
+    handle(hub, profile={"Name": TRUCK})
+    for number, value in enumerate(counter):
+        handle(hub, values={"5": 80.0 + number, "ff1204": value})
+    assert hub.async_end_trip(hub.vehicles[TRUCK_VID])["distance_km"] == distance
+
+
 def test_trip_without_counters_or_profile_odometer_reports_none(hub):
     handle(hub, profile={"Name": TRUCK})
     vehicle = hub.vehicles[TRUCK_VID]
@@ -481,6 +510,15 @@ def test_odometer_reading_replaces_an_earlier_correction(hub):
     hub.async_set_odometer_correction(vehicle, 99999.0)
     hub.async_set_odometer_reading(vehicle, 1500)
     assert (vehicle.odometer_correction, vehicle.odometer) == (500.0, 1500.0)
+
+
+def test_odometer_reading_does_not_repeat_the_last_trip_notice(hub):
+    handle(hub, profile={"Name": TRUCK, "Odometer": "1000"}, notice="Trip started")
+    vehicle = hub.vehicles[TRUCK_VID]
+    assert vehicle.last_notice == (TRIP_STARTED, "Trip started")
+    # The update signal makes the Trip entity fire whatever notice is still there.
+    hub.async_set_odometer_reading(vehicle, 1500)
+    assert vehicle.last_notice is None
 
 
 def test_odometer_reading_without_a_torque_odometer_is_refused(hub):
